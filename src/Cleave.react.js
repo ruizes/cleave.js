@@ -3,6 +3,7 @@
 var React = require('react'); // eslint-disable-line no-unused-vars
 var CreateReactClass = require('create-react-class');
 
+var LocaleData = require('./common/LocaleData');
 var NumeralFormatter = require('./shortcuts/NumeralFormatter');
 var DateFormatter = require('./shortcuts/DateFormatter');
 var TimeFormatter = require('./shortcuts/TimeFormatter');
@@ -19,6 +20,7 @@ var cleaveReactClass = CreateReactClass({
     componentDidUpdate: function (prevProps) {
         var owner = this,
             phoneRegionCode = (owner.props.options || {}).phoneRegionCode,
+            locale = (owner.props.options || {}).locale,
             newValue = owner.props.value,
             pps = owner.properties;
 
@@ -38,6 +40,12 @@ var cleaveReactClass = CreateReactClass({
             owner.properties.phoneRegionCode = phoneRegionCode;
             owner.initPhoneFormatter();
             owner.onInput(owner.properties.result);
+        }
+
+        // update locale
+        const prevLocale = (prevProps.options || {}).locale;
+        if (prevLocale !== locale && locale && locale !== owner.properties.locale) {
+            owner.setLocale(locale);
         }
 
         Util.setSelection(owner.element, owner.state.cursorPosition, pps.document);
@@ -84,6 +92,9 @@ var cleaveReactClass = CreateReactClass({
         var owner = this,
             pps = owner.properties;
 
+        // Initialize locale settings
+        owner.initLocaleSettings();
+
         // so no need for this lib at all
         if (!pps.numeral && !pps.phone && !pps.creditCard && !pps.time && !pps.date && (pps.blocksLength === 0 && !pps.prefix)) {
             owner.onInput(pps.initValue);
@@ -108,6 +119,71 @@ var cleaveReactClass = CreateReactClass({
         }
 
         owner.registeredEvents.onInit(owner);
+    },
+
+    initLocaleSettings: function () {
+        var owner = this, pps = owner.properties;
+
+        // Auto detect locale if needed
+        if (pps.autoDetectLocale) {
+            pps.locale = LocaleData.detectLocale();
+        }
+
+        // Get locale data
+        var localeData = LocaleData.getLocale(pps.locale);
+
+        // Apply locale settings to numeral
+        if (pps.numeral && !pps.numeralDecimalMark) {
+            pps.numeralDecimalMark = localeData.numeral.decimalMark;
+        }
+        if (pps.numeral && !pps.numeralThousandsGroupStyle) {
+            pps.numeralThousandsGroupStyle = localeData.numeral.thousandsGroupStyle;
+        }
+        if (pps.numeral && !pps.delimiter) {
+            pps.delimiter = localeData.numeral.delimiter;
+        }
+        if (pps.numeral && !pps.numeralDecimalScale) {
+            pps.numeralDecimalScale = localeData.numeral.decimalScale;
+        }
+
+        // Apply locale settings to date
+        if (pps.date && !pps.datePattern) {
+            pps.datePattern = localeData.date.pattern;
+        }
+        if (pps.date && !pps.delimiter) {
+            pps.delimiter = localeData.date.delimiter;
+        }
+
+        // Apply locale settings to time
+        if (pps.time && !pps.timeFormat) {
+            pps.timeFormat = localeData.time.format;
+        }
+        if (pps.time && !pps.delimiter) {
+            pps.delimiter = localeData.time.delimiter;
+        }
+
+        // Apply currency settings
+        if (pps.currency) {
+            if (!pps.currencySymbol) {
+                pps.currencySymbol = localeData.currency.symbol;
+            }
+            if (!pps.currencySymbolPosition) {
+                pps.currencySymbolPosition = localeData.currency.position;
+            }
+            if (!pps.numeralDecimalScale) {
+                pps.numeralDecimalScale = localeData.currency.decimalScale;
+            }
+            
+            // Set prefix/suffix with currency symbol
+            if (pps.currencySymbolPosition === 'prefix') {
+                pps.prefix = pps.currencySymbol + ' ';
+            } else {
+                pps.tailPrefix = true;
+                pps.prefix = ' ' + pps.currencySymbol;
+            }
+        }
+        
+        pps.prefixLength = pps.prefix.length;
     },
 
     initNumeralFormatter: function () {
@@ -178,6 +254,22 @@ var cleaveReactClass = CreateReactClass({
         } catch (ex) {
             throw new Error('Please include phone-type-formatter.{country}.js lib');
         }
+    },
+
+    setLocale: function (locale) {
+        var owner = this, pps = owner.properties;
+
+        pps.locale = locale;
+        pps.autoDetectLocale = false;
+        owner.initLocaleSettings();
+        owner.initNumeralFormatter();
+        owner.initDateFormatter();
+        owner.initTimeFormatter();
+        owner.onInput(owner.properties.result);
+    },
+
+    addLocale: function (locale, data) {
+        LocaleData.addLocale(locale, data);
     },
 
     setRawValue: function (value) {

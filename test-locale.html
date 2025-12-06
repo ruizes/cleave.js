@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Cleave.js Internationalization Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .test-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .description {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Cleave.js Internationalization and Paste Test</h1>
+
+    <div class="test-section">
+        <h2>1. Auto-detected Locale (zh-CN)</h2>
+        <div class="description">自动检测本地环境，使用中文格式显示数字、日期和货币</div>
+        <label>数字格式化</label>
+        <input id="numeral-auto" type="text" placeholder="输入1234567.89">
+        
+        <label style="margin-top:10px;">日期格式化</label>
+        <input id="date-auto" type="text" placeholder="输入20240520">
+        
+        <label style="margin-top:10px;">货币格式化</label>
+        <input id="currency-auto" type="text" placeholder="输入1234567.89">
+    </div>
+
+    <div class="test-section">
+        <h2>2. Manual Locale (en-US)</h2>
+        <div class="description">手动指定美式英语格式</div>
+        <label>美式数字</label>
+        <input id="numeral-en" type="text" placeholder="输入1234567.89">
+        
+        <label style="margin-top:10px;">美式日期</label>
+        <input id="date-en" type="text" placeholder="输入05202024">
+    </div>
+
+    <div class="test-section">
+        <h2>3. Manual Locale (de-DE)</h2>
+        <div class="description">手动指定德国格式（逗号作为小数点）</div>
+        <label>德国数字</label>
+        <input id="numeral-de" type="text" placeholder="输入1234567,89">
+    </div>
+
+    <div class="test-section">
+        <h2>4. Paste Test</h2>
+        <div class="description">尝试粘贴带格式或不带格式的文本，测试智能格式化</div>
+        <label>粘贴数字：复制这个文本 "1234567.89" 粘贴到下面</label>
+        <input id="paste-numeral" type="text" placeholder="粘贴到这里">
+        
+        <label style="margin-top:10px;">粘贴日期：复制这个文本 "2024年5月20日" 粘贴到下面</label>
+        <input id="paste-date" type="text" placeholder="粘贴到这里">
+    </div>
+
+    <div class="test-section">
+        <h2>5. Phone Number Test</h2>
+        <div class="description">自动根据locale选择电话号码格式</div>
+        <label>中国号码</label>
+        <input id="phone-cn" type="text" placeholder="输入13800138000">
+        
+        <label style="margin-top:10px;">美国号码</label>
+        <input id="phone-us" type="text" placeholder="输入1234567890">
+    </div>
+
+    <script src="dist/cleave.js"></script>
+    <script>
+        // Auto detect locale
+        new Cleave('#numeral-auto', {
+            numeral: true,
+            autoDetectLocale: true
+        });
+
+        new Cleave('#date-auto', {
+            date: true,
+            autoDetectLocale: true
+        });
+
+        new Cleave('#currency-auto', {
+            currency: true,
+            autoDetectLocale: true
+        });
+
+        // Manual en-US locale
+        new Cleave('#numeral-en', {
+            numeral: true,
+            locale: 'en-US'
+        });
+
+        new Cleave('#date-en', {
+            date: true,
+            locale: 'en-US'
+        });
+
+        // Manual de-DE locale
+        new Cleave('#numeral-de', {
+            numeral: true,
+            locale: 'de-DE'
+        });
+
+        // Paste test
+        new Cleave('#paste-numeral', {
+            numeral: true,
+            autoDetectLocale: true
+        });
+
+        new Cleave('#paste-date', {
+            date: true,
+            autoDetectLocale: true
+        });
+
+        // Phone tests
+        new Cleave('#phone-cn', {
+            phone: true,
+            locale: 'zh-CN'
+        });
+
+        new Cleave('#phone-us', {
+            phone: true,
+            locale: 'en-US'
+        });
+    </script>
+</body>
+</html>

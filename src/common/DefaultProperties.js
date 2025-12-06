@@ -36,8 +36,15 @@ var DefaultProperties = {
         target.dateMax = opts.dateMax || '';
         target.dateFormatter = {};
 
+        // locale
+        target.locale = opts.locale || 'auto';
+        target.autoDetectLocale = opts.autoDetectLocale !== false && target.locale === 'auto';
+        target.currency = opts.currency || false;
+        target.currencySymbol = opts.currencySymbol || '';
+        target.currencySymbolPosition = opts.currencySymbolPosition || 'prefix';
+
         // numeral
-        target.numeral = !!opts.numeral;
+        target.numeral = !!opts.numeral || !!target.currency;
         target.numeralIntegerScale = opts.numeralIntegerScale > 0 ? opts.numeralIntegerScale : 0;
         target.numeralDecimalScale = opts.numeralDecimalScale >= 0 ? opts.numeralDecimalScale : 2;
         target.numeralDecimalMark = opts.numeralDecimalMark || '.';

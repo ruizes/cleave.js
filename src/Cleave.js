@@ -46,6 +46,9 @@ Cleave.prototype = {
     init: function () {
         var owner = this, pps = owner.properties;
 
+        // Initialize locale settings
+        owner.initLocaleSettings();
+
         // no need to use this lib
         if (!pps.numeral && !pps.phone && !pps.creditCard && !pps.time && !pps.date && (pps.blocksLength === 0 && !pps.prefix)) {
             owner.onInput(pps.initValue);
@@ -64,6 +67,7 @@ Cleave.prototype = {
         owner.onFocusListener = owner.onFocus.bind(owner);
         owner.onCutListener = owner.onCut.bind(owner);
         owner.onCopyListener = owner.onCopy.bind(owner);
+        owner.onPasteListener = owner.onPaste.bind(owner);
 
         owner.initSwapHiddenInput();
 
@@ -72,6 +76,7 @@ Cleave.prototype = {
         owner.element.addEventListener('focus', owner.onFocusListener);
         owner.element.addEventListener('cut', owner.onCutListener);
         owner.element.addEventListener('copy', owner.onCopyListener);
+        owner.element.addEventListener('paste', owner.onPasteListener);
 
 
         owner.initPhoneFormatter();
@@ -84,6 +89,76 @@ Cleave.prototype = {
         if (pps.initValue || (pps.prefix && !pps.noImmediatePrefix)) {
             owner.onInput(pps.initValue);
         }
+    },
+
+    initLocaleSettings: function () {
+        var owner = this, pps = owner.properties;
+
+        // Auto detect locale if needed
+        if (pps.autoDetectLocale) {
+            pps.locale = Cleave.LocaleData.detectLocale();
+        }
+
+        // Get locale data
+        var localeData = Cleave.LocaleData.getLocale(pps.locale);
+
+        // Apply locale settings to numeral
+        if (pps.numeral && !pps.numeralDecimalMark) {
+            pps.numeralDecimalMark = localeData.numeral.decimalMark;
+        }
+        if (pps.numeral && !pps.numeralThousandsGroupStyle) {
+            pps.numeralThousandsGroupStyle = localeData.numeral.thousandsGroupStyle;
+        }
+        if (pps.numeral && !pps.delimiter) {
+            pps.delimiter = localeData.numeral.delimiter;
+        }
+        if (pps.numeral && !pps.numeralDecimalScale) {
+            pps.numeralDecimalScale = localeData.numeral.decimalScale;
+        }
+
+        // Apply locale settings to date
+        if (pps.date && !pps.datePattern) {
+            pps.datePattern = localeData.date.pattern;
+        }
+        if (pps.date && !pps.delimiter) {
+            pps.delimiter = localeData.date.delimiter;
+        }
+
+        // Apply locale settings to time
+        if (pps.time && !pps.timeFormat) {
+            pps.timeFormat = localeData.time.format;
+        }
+        if (pps.time && !pps.delimiter) {
+            pps.delimiter = localeData.time.delimiter;
+        }
+
+        // Apply locale settings to phone
+        if (pps.phone && !pps.phoneRegionCode) {
+            pps.phoneRegionCode = localeData.phone.regionCode;
+        }
+
+        // Apply currency settings
+        if (pps.currency) {
+            if (!pps.currencySymbol) {
+                pps.currencySymbol = localeData.currency.symbol;
+            }
+            if (!pps.currencySymbolPosition) {
+                pps.currencySymbolPosition = localeData.currency.position;
+            }
+            if (!pps.numeralDecimalScale) {
+                pps.numeralDecimalScale = localeData.currency.decimalScale;
+            }
+            
+            // Set prefix/suffix with currency symbol
+            if (pps.currencySymbolPosition === 'prefix') {
+                pps.prefix = pps.currencySymbol + ' ';
+            } else {
+                pps.tailPrefix = true;
+                pps.prefix = ' ' + pps.currencySymbol;
+            }
+        }
+        
+        pps.prefixLength = pps.prefix.length;
     },
 
     initSwapHiddenInput: function () {
@@ -212,6 +287,80 @@ Cleave.prototype = {
     onCopy: function (e) {
         if (!Cleave.Util.checkFullSelection(this.element.value)) return;
         this.copyClipboardData(e);
+    },
+
+    onPaste: function (e) {
+        var owner = this, pps = owner.properties;
+        
+        try {
+            var clipboardData = e.clipboardData || window.clipboardData;
+            var pastedText = clipboardData.getData('Text');
+            
+            if (!pastedText) return;
+            
+            e.preventDefault();
+            
+            // Clean up pasted text
+            var cleanedText = owner.cleanPastedText(pastedText);
+            
+            // Get current cursor position
+            var startPos = owner.element.selectionStart;
+            var endPos = owner.element.selectionEnd;
+            var currentValue = owner.element.value;
+            
+            // Replace selected text with cleaned text
+            var newValue = currentValue.substring(0, startPos) + cleanedText + currentValue.substring(endPos);
+            
+            // Update and format the value
+            owner.lastInputValue = currentValue;
+            owner.onInput(newValue);
+            
+            // Set cursor position after pasted content
+            setTimeout(function() {
+                var cursorPos = startPos + cleanedText.length;
+                Cleave.Util.setSelection(owner.element, cursorPos, pps.document, false);
+            }, 10);
+        } catch (ex) {
+            // Fallback to default behavior if paste handling fails
+            console.warn('[cleave.js] Paste handling failed, falling back to default behavior', ex);
+        }
+    },
+
+    cleanPastedText: function(text) {
+        var owner = this, pps = owner.properties;
+        
+        // Basic cleanup
+        text = text.trim();
+        
+        // Handle different formats
+        if (pps.numeral || pps.currency) {
+            // Keep only numbers, decimal marks, and minus sign
+            text = text.replace(/[^\d\-.,]/g, '');
+            
+            // Convert to standard decimal mark
+            if (pps.numeralDecimalMark === ',') {
+                text = text.replace(/\./g, ',');
+            } else {
+                text = text.replace(/,/g, '.');
+            }
+        } else if (pps.date) {
+            // Keep only numbers for date input
+            text = text.replace(/[^\d]/g, '');
+        } else if (pps.time) {
+            // Keep only numbers for time input
+            text = text.replace(/[^\d]/g, '');
+        } else if (pps.phone) {
+            // Keep only numbers and plus sign for phone input
+            text = text.replace(/[^\d+]/g, '');
+        } else if (pps.creditCard) {
+            // Keep only numbers for credit card input
+            text = text.replace(/[^\d]/g, '');
+        } else if (pps.numericOnly) {
+            // Keep only numbers for numeric only input
+            text = text.replace(/[^\d]/g, '');
+        }
+        
+        return text;
     },
 
     copyClipboardData: function (e) {
@@ -418,6 +567,22 @@ Cleave.prototype = {
         owner.onChange();
     },
 
+    setLocale: function (locale) {
+        var owner = this, pps = owner.properties;
+
+        pps.locale = locale;
+        pps.autoDetectLocale = false;
+        owner.initLocaleSettings();
+        owner.initNumeralFormatter();
+        owner.initDateFormatter();
+        owner.initTimeFormatter();
+        owner.onChange();
+    },
+
+    addLocale: function (locale, data) {
+        Cleave.LocaleData.addLocale(locale, data);
+    },
+
     setRawValue: function (value) {
         var owner = this, pps = owner.properties;
 
@@ -478,6 +643,7 @@ Cleave.prototype = {
         owner.element.removeEventListener('focus', owner.onFocusListener);
         owner.element.removeEventListener('cut', owner.onCutListener);
         owner.element.removeEventListener('copy', owner.onCopyListener);
+        owner.element.removeEventListener('paste', owner.onPasteListener);
     },
 
     toString: function () {
@@ -485,6 +651,7 @@ Cleave.prototype = {
     }
 };
 
+Cleave.LocaleData = require('../src/common/LocaleData');
 Cleave.NumeralFormatter = require('../src/shortcuts/NumeralFormatter');
 Cleave.DateFormatter = require('../src/shortcuts/DateFormatter');
 Cleave.TimeFormatter = require('../src/shortcuts/TimeFormatter');
